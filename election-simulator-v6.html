@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>US Election Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=Inter:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --dim: #484f58;
+    --dem: #4a90d9;
+    --dem-dark: #1a3d6b;
+    --dem-glow: rgba(74,144,217,0.25);
+    --rep: #d94a4a;
+    --rep-dark: #6b1a1a;
+    --rep-glow: rgba(217,74,74,0.25);
+    --gold: #f0a500;
+    --gold-dim: rgba(240,165,0,0.15);
+    --radius: 10px;
+  }
+
+  html { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 0%, rgba(74,144,217,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(217,74,74,0.07) 0%, transparent 70%);
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 2rem;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 4px 14px;
+    margin-bottom: 1.2rem;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 0.8rem;
+  }
+
+  h1 span.dem-word { color: var(--dem); }
+  h1 span.rep-word { color: var(--rep); }
+
+  .header-sub {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
+  }
+
+  .arena {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 1rem 4rem;
+  }
+
+  .matchup {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 1.5rem;
+  }
+
+  .slot { }
+
+  .slot-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 2px;
+  }
+
+  .search-wrap { position: relative; }
+
+  .search-wrap input {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-wrap input:focus {
+    border-color: var(--dem);
+  }
+
+  .slot.b .search-wrap input:focus { border-color: var(--rep); }
+
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0; right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    z-index: 200;
+    max-height: 240px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  .dropdown.open { display: block; }
+
+  .drop-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .drop-item:last-child { border-bottom: none; }
+  .drop-item:hover { background: rgba(255,255,255,0.05); }
+
+  .drop-item-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .drop-item-meta { font-size: 11px; color: var(--muted); }
+
+  .selected-pill {
+    margin-top: 8px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+
+  .selected-pill.show { display: flex; }
+
+  .pill-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .slot.a .pill-avatar { background: var(--dem-dark); color: var(--dem); border: 1px solid var(--dem); }
+  .slot.b .pill-avatar { background: var(--rep-dark); color: var(--rep); border: 1px solid var(--rep); }
+
+  .pill-info .pill-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .pill-info .pill-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .vs-col {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 10px;
+    padding-top: 28px;
+  }
+
+  .vs-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--dim);
+    letter-spacing: 0.05em;
+  }
+
+  .sim-btn {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--dem) 0%, #6a4de8 50%, var(--rep) 100%);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-bottom: 2rem;
+  }
+
+  .sim-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .sim-btn:not(:disabled):hover { opacity: 0.9; }
+  .sim-btn:not(:disabled):active { transform: scale(0.99); }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 2.5rem;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 22px; height: 22px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .results { display: none; }
+  .results.show { display: block; }
+
+  .winner-block {
+    border-radius: 14px;
+    padding: 1.5rem 1.5rem 1.25rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .winner-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, var(--winner-glow, rgba(255,255,255,0.1)) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .winner-crown { font-size: 2rem; margin-bottom: 8px; }
+  .winner-name {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .winner-verdict { font-size: 14px; color: rgba(255,255,255,0.65); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .vote-bar-wrap { margin-bottom: 1rem; }
+
+  .vote-bar-names {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .vote-bar-track {
+    height: 32px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface2);
+    margin-bottom: 6px;
+  }
+
+  .bar-dem {
+    height: 100%;
+    background: var(--dem);
+    display: flex; align-items: center; padding-left: 10px;
+    font-size: 13px; font-weight: 500; color: #fff;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  .bar-rep {
+    height: 100%;
+    background: var(--rep);
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 10px;
+    font-size: 13px; font-weight: 500; color: #fff;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  .vote-bar-pcts { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+  .ev-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; }
+
+  .ev-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .ev-dem { color: var(--dem); }
+  .ev-rep { color: var(--rep); }
+  .ev-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .ev-sep { font-size: 14px; color: var(--dim); font-weight: 500; }
+
+  .state-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .state-row:last-child { border-bottom: none; }
+  .state-name { color: var(--text); }
+  .state-right { display: flex; align-items: center; gap: 10px; }
+  .state-winner-name { font-weight: 500; }
+  .state-dem-win { color: var(--dem); }
+  .state-rep-win { color: var(--rep); }
+  .state-margin { font-size: 11px; color: var(--muted); }
+
+  .radar-wrap {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .issue-row { margin-bottom: 10px; }
+  .issue-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .issue-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; position: relative; }
+  .issue-dem-fill { position: absolute; left: 0; top: 0; height: 100%; background: var(--dem); border-radius: 3px; }
+  .issue-rep-fill { position: absolute; right: 0; top: 0; height: 100%; background: var(--rep); border-radius: 3px; opacity: 0.7; }
+
+  .fun-fact {
+    background: var(--gold-dim);
+    border: 1px solid rgba(240,165,0,0.25);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    margin-top: 12px;
+  }
+
+  .reset-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+
+  @media (max-width: 540px) {
+    .matchup { grid-template-columns: 1fr; gap: 0; }
+    .vs-col { padding: 10px 0; }
+    .two-col { grid-template-columns: 1fr; }
+    .ev-num { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">What if? · US election simulator</div>
+  <h1>Any <span class="dem-word">candidate</span>,<br>any <span class="rep-word">opponent</span>.</h1>
+  <p class="header-sub">Pit any US president, all-time candidate, or celebrity against each other. See who wins the electoral college.</p>
+</header>
+
+<main class="arena">
+
+  <div class="matchup">
+    <div class="slot a">
+      <div class="slot-label">Candidate A</div>
+      <div class="search-wrap">
+        <input type="text" id="searchA" placeholder="Search anyone…" autocomplete="off" spellcheck="false" />
+        <div class="dropdown" id="dropA"></div>
+      </div>
+      <div class="selected-pill" id="pillA">
+        <div class="pill-avatar" id="avatarA"></div>
+        <div class="pill-info">
+          <div class="pill-name" id="nameA"></div>
+          <div class="pill-meta" id="metaA"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vs-col">
+      <div class="vs-badge">vs</div>
+    </div>
+
+    <div class="slot b">
+      <div class="slot-label">Candidate B</div>
+      <div class="search-wrap">
+        <input type="text" id="searchB" placeholder="Search anyone…" autocomplete="off" spellcheck="false" />
+        <div class="dropdown" id="dropB"></div>
+      </div>
+      <div class="selected-pill" id="pillB">
+        <div class="pill-avatar" id="avatarB"></div>
+        <div class="pill-info">
+          <div class="pill-name" id="nameB"></div>
+          <div class="pill-meta" id="metaB"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="sim-btn" id="simBtn" disabled>Simulate the election</button>
+
+  <div class="loading" id="loading"><span class="spinner"></span>Running electoral models…</div>
+
+  <div class="results" id="results">
+    <div class="winner-block" id="winnerBlock">
+      <div class="winner-crown">🏆</div>
+      <div class="winner-name" id="winnerName"></div>
+      <div class="winner-verdict" id="winnerVerdict"></div>
+    </div>
+
+    <div class="panel vote-bar-wrap" style="margin-bottom:12px;">
+      <div class="panel-title">Popular vote share</div>
+      <div class="vote-bar-names"><span id="barLabelA">A</span><span id="barLabelB">B</span></div>
+      <div class="vote-bar-track">
+        <div class="bar-dem" id="barA"></div>
+        <div class="bar-rep" id="barB"></div>
+      </div>
+      <div class="vote-bar-pcts"><span id="pctA"></span><span id="pctB"></span></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px;">
+      <div class="panel-title">Electoral college (538 total)</div>
+      <div class="ev-grid">
+        <div>
+          <div class="ev-num ev-dem" id="evA">—</div>
+          <div class="ev-label" id="evLabelA"></div>
+        </div>
+        <div class="ev-sep">–</div>
+        <div>
+          <div class="ev-num ev-rep" id="evB">—</div>
+          <div class="ev-label" id="evLabelB"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fun-fact" id="funFact"></div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Key states</div>
+        <div id="stateRows"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Candidate ratings</div>
+        <div id="issueRows"></div>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">Start a new matchup</button>
+  </div>
+
+</main>
+
+<script>
+const C = [
+  {n:"George Washington",p:"Nonpartisan",e:"1789–1797",t:"president",ch:85,rh:70,ec:72,fo:80,ap:88},
+  {n:"John Adams",p:"Federalist",e:"1797–1801",t:"president",ch:60,rh:65,ec:62,fo:68,ap:55},
+  {n:"Thomas Jefferson",p:"Dem-Republican",e:"1801–1809",t:"president",ch:78,rh:88,ec:70,fo:65,ap:72},
+  {n:"James Madison",p:"Dem-Republican",e:"1809–1817",t:"president",ch:62,rh:75,ec:63,fo:60,ap:60},
+  {n:"James Monroe",p:"Dem-Republican",e:"1817–1825",t:"president",ch:68,rh:65,ec:70,fo:75,ap:74},
+  {n:"Andrew Jackson",p:"Democratic",e:"1829–1837",t:"president",ch:82,rh:80,ec:60,fo:65,ap:70},
+  {n:"Abraham Lincoln",p:"Republican",e:"1861–1865",t:"president",ch:88,rh:97,ec:72,fo:68,ap:92},
+  {n:"Ulysses S. Grant",p:"Republican",e:"1869–1877",t:"president",ch:65,rh:60,ec:55,fo:62,ap:58},
+  {n:"Theodore Roosevelt",p:"Republican",e:"1901–1909",t:"president",ch:92,rh:90,ec:80,fo:85,ap:88},
+  {n:"Woodrow Wilson",p:"Democratic",e:"1913–1921",t:"president",ch:72,rh:85,ec:68,fo:70,ap:65},
+  {n:"Franklin D. Roosevelt",p:"Democratic",e:"1933–1945",t:"president",ch:90,rh:93,ec:85,fo:88,ap:91},
+  {n:"Harry S. Truman",p:"Democratic",e:"1945–1953",t:"president",ch:70,rh:75,ec:72,fo:80,ap:68},
+  {n:"Dwight D. Eisenhower",p:"Republican",e:"1953–1961",t:"president",ch:78,rh:72,ec:76,fo:80,ap:79},
+  {n:"John F. Kennedy",p:"Democratic",e:"1961–1963",t:"president",ch:95,rh:92,ec:74,fo:75,ap:90},
+  {n:"Lyndon B. Johnson",p:"Democratic",e:"1963–1969",t:"president",ch:72,rh:78,ec:78,fo:55,ap:62},
+  {n:"Richard Nixon",p:"Republican",e:"1969–1974",t:"president",ch:58,rh:68,ec:65,fo:85,ap:50},
+  {n:"Jimmy Carter",p:"Democratic",e:"1977–1981",t:"president",ch:65,rh:68,ec:52,fo:60,ap:56},
+  {n:"Ronald Reagan",p:"Republican",e:"1981–1989",t:"president",ch:92,rh:95,ec:80,fo:82,ap:87},
+  {n:"George H.W. Bush",p:"Republican",e:"1989–1993",t:"president",ch:65,rh:62,ec:60,fo:82,ap:62},
+  {n:"Bill Clinton",p:"Democratic",e:"1993–2001",t:"president",ch:90,rh:90,ec:88,fo:65,ap:80},
+  {n:"George W. Bush",p:"Republican",e:"2001–2009",t:"president",ch:68,rh:65,ec:60,fo:55,ap:58},
+  {n:"Barack Obama",p:"Democratic",e:"2009–2017",t:"president",ch:95,rh:95,ec:72,fo:70,ap:88},
+  {n:"Donald Trump",p:"Republican",e:"2017–2021 / 2025–",t:"president",ch:82,rh:80,ec:75,fo:60,ap:70},
+  {n:"Joe Biden",p:"Democratic",e:"2021–2025",t:"president",ch:65,rh:60,ec:62,fo:68,ap:52},
+  {n:"Kamala Harris",p:"Democratic",e:"2024 candidate",t:"candidate",ch:72,rh:70,ec:65,fo:65,ap:58},
+  {n:"Hillary Clinton",p:"Democratic",e:"2016 candidate",t:"candidate",ch:68,rh:72,ec:74,fo:80,ap:58},
+  {n:"Al Gore",p:"Democratic",e:"2000 candidate",t:"candidate",ch:60,rh:65,ec:72,fo:68,ap:60},
+  {n:"John Kerry",p:"Democratic",e:"2004 candidate",t:"candidate",ch:60,rh:65,ec:65,fo:70,ap:55},
+  {n:"Mitt Romney",p:"Republican",e:"2012 candidate",t:"candidate",ch:66,rh:65,ec:72,fo:65,ap:58},
+  {n:"John McCain",p:"Republican",e:"2008 candidate",t:"candidate",ch:70,rh:68,ec:62,fo:75,ap:65},
+  {n:"Walter Mondale",p:"Democratic",e:"1984 candidate",t:"candidate",ch:55,rh:60,ec:60,fo:60,ap:50},
+  {n:"Barry Goldwater",p:"Republican",e:"1964 candidate",t:"candidate",ch:65,rh:72,ec:60,fo:55,ap:52},
+  {n:"Ross Perot",p:"Independent",e:"1992 candidate",t:"candidate",ch:72,rh:75,ec:80,fo:50,ap:60},
+  {n:"Ralph Nader",p:"Green",e:"2000 candidate",t:"candidate",ch:60,rh:72,ec:65,fo:60,ap:45},
+  {n:"Bernie Sanders",p:"Dem-Socialist",e:"2016/2020 candidate",t:"candidate",ch:78,rh:88,ec:80,fo:60,ap:68},
+  {n:"Ron DeSantis",p:"Republican",e:"2024 candidate",t:"candidate",ch:60,rh:65,ec:65,fo:55,ap:52},
+  {n:"Nikki Haley",p:"Republican",e:"2024 candidate",t:"candidate",ch:70,rh:72,ec:65,fo:72,ap:58},
+  {n:"Robert F. Kennedy Jr.",p:"Independent",e:"2024 candidate",t:"candidate",ch:68,rh:70,ec:55,fo:50,ap:45},
+  {n:"Pete Buttigieg",p:"Democratic",e:"2020 candidate",t:"candidate",ch:72,rh:80,ec:65,fo:65,ap:60},
+  {n:"Elizabeth Warren",p:"Democratic",e:"2020 candidate",t:"candidate",ch:70,rh:85,ec:82,fo:62,ap:60},
+  {n:"Vivek Ramaswamy",p:"Republican",e:"2024 candidate",t:"candidate",ch:72,rh:80,ec:70,fo:55,ap:50},
+  {n:"Oprah Winfrey",p:"Celebrity",e:"Media mogul",t:"celebrity",ch:97,rh:95,ec:75,fo:55,ap:92},
+  {n:"Dwayne Johnson",p:"Celebrity",e:"The Rock",t:"celebrity",ch:92,rh:78,ec:65,fo:50,ap:88},
+  {n:"Elon Musk",p:"Celebrity",e:"Tech billionaire",t:"celebrity",ch:78,rh:72,ec:88,fo:60,ap:60},
+  {n:"Taylor Swift",p:"Celebrity",e:"Pop star",t:"celebrity",ch:95,rh:80,ec:70,fo:55,ap:88},
+  {n:"Kanye West",p:"Celebrity",e:"2020 candidate",t:"celebrity",ch:78,rh:65,ec:60,fo:40,ap:48},
+  {n:"Arnold Schwarzenegger",p:"Republican (celebrity)",e:"Actor / governor",t:"celebrity",ch:85,rh:70,ec:65,fo:58,ap:72},
+  {n:"Mark Zuckerberg",p:"Celebrity",e:"Tech mogul",t:"celebrity",ch:52,rh:50,ec:82,fo:55,ap:42},
+  {n:"Kim Kardashian",p:"Celebrity",e:"Media personality",t:"celebrity",ch:80,rh:60,ec:62,fo:35,ap:60},
+  {n:"LeBron James",p:"Celebrity",e:"NBA star",t:"celebrity",ch:88,rh:75,ec:68,fo:58,ap:80},
+  {n:"Joe Rogan",p:"Celebrity",e:"Podcaster",t:"celebrity",ch:78,rh:80,ec:60,fo:48,ap:62},
+  {n:"Jon Stewart",p:"Celebrity",e:"Comedian / commentator",t:"celebrity",ch:88,rh:90,ec:68,fo:62,ap:78},
+  {n:"George Clooney",p:"Celebrity",e:"Actor",t:"celebrity",ch:90,rh:78,ec:62,fo:65,ap:80},
+  {n:"Andrew Yang",p:"Democratic",e:"2020 candidate",t:"candidate",ch:72,rh:75,ec:85,fo:55,ap:60},
+  {n:"Mike Pence",p:"Republican",e:"VP / 2024 candidate",t:"candidate",ch:58,rh:65,ec:62,fo:60,ap:48},
+  {n:"Tulsi Gabbard",p:"Independent",e:"2020 candidate",t:"candidate",ch:68,rh:72,ec:60,fo:65,ap:52},
+  {n:"Mike Bloomberg",p:"Democratic",e:"2020 candidate",t:"candidate",ch:62,rh:62,ec:80,fo:65,ap:55},
+  {n:"Marianne Williamson",p:"Democratic",e:"2020/2024 candidate",t:"candidate",ch:70,rh:75,ec:58,fo:52,ap:48},
+  {n:"Charlie Kirk",p:"Conservative commentator",e:"Turning Point USA founder",t:"celebrity",ch:72,rh:80,ec:65,fo:58,ap:48},
+  {n:"Reese Witherspoon",p:"Celebrity",e:"Actress / producer",t:"celebrity",ch:85,rh:78,ec:68,fo:52,ap:82},
+  {n:"Tucker Carlson",p:"Conservative media",e:"TV host / commentator",t:"celebrity",ch:75,rh:82,ec:60,fo:55,ap:52},
+  {n:"Ben Shapiro",p:"Conservative commentator",e:"Daily Wire founder",t:"celebrity",ch:68,rh:85,ec:68,fo:60,ap:48},
+  {n:"Whoopi Goldberg",p:"Celebrity",e:"Actress / The View host",t:"celebrity",ch:78,rh:72,ec:60,fo:55,ap:65},
+  {n:"Bill Gates",p:"Celebrity",e:"Microsoft founder / philanthropist",t:"celebrity",ch:62,rh:65,ec:90,fo:70,ap:62},
+  {n:"Jeff Bezos",p:"Celebrity",e:"Amazon founder",t:"celebrity",ch:58,rh:60,ec:92,fo:60,ap:48},
+  {n:"Chris Rock",p:"Celebrity",e:"Comedian / actor",t:"celebrity",ch:85,rh:88,ec:58,fo:50,ap:72},
+  {n:"Snoop Dogg",p:"Celebrity",e:"Rapper / TV personality",t:"celebrity",ch:88,rh:78,ec:55,fo:45,ap:80},
+  {n:"Ellen DeGeneres",p:"Celebrity",e:"Talk show host",t:"celebrity",ch:82,rh:78,ec:60,fo:50,ap:68},
+  {n:"Howard Stern",p:"Celebrity",e:"Radio host",t:"celebrity",ch:78,rh:85,ec:58,fo:48,ap:62},
+  {n:"Bill Maher",p:"Liberal commentator",e:"HBO Real Time host",t:"celebrity",ch:72,rh:88,ec:62,fo:65,ap:58},
+  {n:"Sean Hannity",p:"Conservative media",e:"Fox News host",t:"celebrity",ch:70,rh:78,ec:62,fo:58,ap:50},
+  {n:"Rachel Maddow",p:"Liberal media",e:"MSNBC host",t:"celebrity",ch:72,rh:85,ec:65,fo:65,ap:58},
+  {n:"Dolly Parton",p:"Celebrity",e:"Country music legend",t:"celebrity",ch:92,rh:80,ec:65,fo:52,ap:95},
+  {n:"Bruce Springsteen",p:"Celebrity",e:"The Boss / rock icon",t:"celebrity",ch:88,rh:82,ec:65,fo:60,ap:80},
+  {n:"Tom Hanks",p:"Celebrity",e:"Actor / director",t:"celebrity",ch:90,rh:82,ec:65,fo:60,ap:92},
+  {n:"Mel Gibson",p:"Celebrity",e:"Actor / director",t:"celebrity",ch:72,rh:65,ec:52,fo:45,ap:52},
+  {n:"Clint Eastwood",p:"Republican (celebrity)",e:"Actor / director",t:"celebrity",ch:82,rh:70,ec:62,fo:60,ap:75},
+  {n:"Matthew McConaughey",p:"Celebrity",e:"Actor / Texas native",t:"celebrity",ch:85,rh:72,ec:62,fo:52,ap:78},
+  {n:"Caitlyn Jenner",p:"Republican (celebrity)",e:"Activist / 2021 CA candidate",t:"celebrity",ch:65,rh:60,ec:55,fo:45,ap:52},
+  {n:"Bob Kennedy Sr. (RFK)",p:"Democratic",e:"1968 candidate",t:"candidate",ch:92,rh:90,ec:75,fo:72,ap:88},
+  {n:"Jesse Ventura",p:"Independent",e:"MN governor / wrestler",t:"celebrity",ch:80,rh:75,ec:60,fo:52,ap:62},
+  {n:"Kid Rock",p:"Republican (celebrity)",e:"Rock musician",t:"celebrity",ch:68,rh:60,ec:48,fo:40,ap:52},
+  {n:"Ted Nugent",p:"Republican (celebrity)",e:"Rock musician",t:"celebrity",ch:62,rh:65,ec:48,fo:42,ap:45},
+  {n:"Roseanne Barr",p:"Republican (celebrity)",e:"Actress / comedian",t:"celebrity",ch:65,rh:65,ec:50,fo:40,ap:45},
+  {n:"Katy Perry",p:"Celebrity",e:"Pop star",t:"celebrity",ch:88,rh:72,ec:62,fo:50,ap:78},
+  {n:"Eminem",p:"Celebrity",e:"Rapper / Detroit icon",t:"celebrity",ch:85,rh:90,ec:60,fo:48,ap:78},
+  {n:"Jay-Z",p:"Celebrity",e:"Rapper / entrepreneur",t:"celebrity",ch:88,rh:85,ec:78,fo:55,ap:80},
+  {n:"Demi Moore",p:"Celebrity",e:"Actress",t:"celebrity",ch:78,rh:65,ec:58,fo:48,ap:68},
+  {n:"Hulk Hogan",p:"Republican (celebrity)",e:"Pro wrestler / entertainer",t:"celebrity",ch:78,rh:68,ec:50,fo:40,ap:65},
+  {n:"Stephen Colbert",p:"Liberal commentator",e:"Late Show host",t:"celebrity",ch:82,rh:88,ec:62,fo:60,ap:70},
+  {n:"Jimmy Fallon",p:"Celebrity",e:"Tonight Show host",t:"celebrity",ch:80,rh:72,ec:58,fo:48,ap:72},
+  {n:"Conan O'Brien",p:"Celebrity",e:"Late night host",t:"celebrity",ch:80,rh:85,ec:58,fo:50,ap:72},
+  {n:"Shaquille O'Neal",p:"Celebrity",e:"NBA legend / sheriff",t:"celebrity",ch:90,rh:72,ec:65,fo:50,ap:85},
+  {n:"Mike Tyson",p:"Celebrity",e:"Boxing legend",t:"celebrity",ch:78,rh:60,ec:48,fo:38,ap:65},
+  {n:"Serena Williams",p:"Celebrity",e:"Tennis legend",t:"celebrity",ch:88,rh:78,ec:68,fo:60,ap:88},
+  {n:"Megan Rapinoe",p:"Liberal celebrity",e:"Soccer star / activist",t:"celebrity",ch:78,rh:80,ec:60,fo:58,ap:65},
+  {n:"Tim Allen",p:"Republican (celebrity)",e:"Actor / comedian",t:"celebrity",ch:72,rh:68,ec:58,fo:48,ap:62},
+  {n:"Dennis Quaid",p:"Republican (celebrity)",e:"Actor",t:"celebrity",ch:72,rh:65,ec:55,fo:48,ap:65},
+  {n:"Ashton Kutcher",p:"Celebrity",e:"Actor / tech investor",t:"celebrity",ch:78,rh:68,ec:70,fo:50,ap:68},
+  {n:"Paris Hilton",p:"Celebrity",e:"Socialite / DJ",t:"celebrity",ch:75,rh:52,ec:58,fo:30,ap:60},
+  {n:"Jon Bon Jovi",p:"Celebrity",e:"Rock legend / NJ icon",t:"celebrity",ch:88,rh:80,ec:65,fo:55,ap:85},
+  {n:"Kurt Cobain",p:"Celebrity",e:"Nirvana / grunge icon",t:"celebrity",ch:85,rh:72,ec:42,fo:38,ap:82},
+  {n:"Dave Grohl",p:"Celebrity",e:"Foo Fighters / Nirvana",t:"celebrity",ch:88,rh:78,ec:60,fo:52,ap:88},
+  {n:"Mick Jagger",p:"Celebrity",e:"Rolling Stones frontman",t:"celebrity",ch:92,rh:82,ec:68,fo:70,ap:88},
+  {n:"Keith Richards",p:"Celebrity",e:"Rolling Stones guitarist",t:"celebrity",ch:78,rh:65,ec:48,fo:50,ap:75},
+  {n:"Steven Tyler",p:"Celebrity",e:"Aerosmith frontman",t:"celebrity",ch:85,rh:72,ec:52,fo:45,ap:78},
+  {n:"Alice Cooper",p:"Republican (celebrity)",e:"Shock rock legend",t:"celebrity",ch:80,rh:70,ec:50,fo:42,ap:72},
+  {n:"Dee Snider",p:"Celebrity",e:"Twisted Sister frontman",t:"celebrity",ch:75,rh:72,ec:50,fo:40,ap:65},
+  {n:"Axl Rose",p:"Celebrity",e:"Guns N' Roses frontman",t:"celebrity",ch:82,rh:68,ec:48,fo:38,ap:70},
+  {n:"Slash",p:"Celebrity",e:"Guns N' Roses guitarist",t:"celebrity",ch:78,rh:60,ec:48,fo:40,ap:72},
+  {n:"Eddie Vedder",p:"Liberal celebrity",e:"Pearl Jam frontman",t:"celebrity",ch:85,rh:80,ec:60,fo:62,ap:80},
+  {n:"Chris Cornell",p:"Celebrity",e:"Soundgarden / Audioslave",t:"celebrity",ch:85,rh:78,ec:52,fo:50,ap:80},
+  {n:"Tom Petty",p:"Celebrity",e:"Heartbreakers frontman",t:"celebrity",ch:85,rh:80,ec:60,fo:55,ap:85},
+  {n:"Elvis Presley",p:"Celebrity",e:"The King of Rock",t:"celebrity",ch:98,rh:78,ec:62,fo:55,ap:95},
+  {n:"David Bowie",p:"Celebrity",e:"Rock / glam icon",t:"celebrity",ch:95,rh:88,ec:65,fo:70,ap:90},
+  {n:"Freddie Mercury",p:"Celebrity",e:"Queen frontman",t:"celebrity",ch:98,rh:92,ec:60,fo:65,ap:92},
+  {n:"Bono",p:"Liberal celebrity",e:"U2 frontman / activist",t:"celebrity",ch:88,rh:88,ec:68,fo:80,ap:80},
+  {n:"Robert Plant",p:"Celebrity",e:"Led Zeppelin frontman",t:"celebrity",ch:88,rh:78,ec:55,fo:52,ap:82},
+  {n:"Jimmy Page",p:"Celebrity",e:"Led Zeppelin guitarist",t:"celebrity",ch:78,rh:60,ec:52,fo:48,ap:78},
+  {n:"Roger Waters",p:"Liberal celebrity",e:"Pink Floyd / activist",t:"celebrity",ch:80,rh:85,ec:58,fo:65,ap:70},
+  {n:"Marilyn Manson",p:"Celebrity",e:"Shock rock / provocateur",t:"celebrity",ch:72,rh:75,ec:45,fo:35,ap:48},
+  {n:"Rob Zombie",p:"Celebrity",e:"Musician / filmmaker",t:"celebrity",ch:68,rh:65,ec:45,fo:35,ap:55},
+  {n:"Billy Joel",p:"Celebrity",e:"Piano Man / NY icon",t:"celebrity",ch:85,rh:80,ec:65,fo:55,ap:88},
+  {n:"Elton John",p:"Liberal celebrity",e:"Rocket Man / icon",t:"celebrity",ch:92,rh:85,ec:68,fo:70,ap:88},
+  {n:"Sheryl Crow",p:"Liberal celebrity",e:"Rock / pop musician",t:"celebrity",ch:78,rh:75,ec:60,fo:58,ap:72},
+  {n:"Joan Jett",p:"Liberal celebrity",e:"Rock icon / punk pioneer",t:"celebrity",ch:82,rh:72,ec:55,fo:50,ap:78},
+  {n:"Pat Benatar",p:"Celebrity",e:"Rock / new wave icon",t:"celebrity",ch:80,rh:72,ec:58,fo:50,ap:75},
+  {n:"Courtney Love",p:"Celebrity",e:"Hole frontwoman",t:"celebrity",ch:70,rh:68,ec:40,fo:35,ap:52},
+  {n:"Eddie Van Halen",p:"Celebrity",e:"Van Halen guitarist",t:"celebrity",ch:85,rh:62,ec:55,fo:45,ap:82},
+  {n:"Sammy Hagar",p:"Republican (celebrity)",e:"Van Halen / Montrose",t:"celebrity",ch:78,rh:68,ec:60,fo:48,ap:72},
+  {n:"Gene Simmons",p:"Republican (celebrity)",e:"KISS bassist / icon",t:"celebrity",ch:82,rh:78,ec:65,fo:52,ap:72},
+  {n:"Paul Stanley",p:"Celebrity",e:"KISS frontman",t:"celebrity",ch:80,rh:72,ec:60,fo:48,ap:70},
+  {n:"Meat Loaf",p:"Republican (celebrity)",e:"Rock icon",t:"celebrity",ch:80,rh:72,ec:52,fo:45,ap:72},
+  {n:"Sting",p:"Liberal celebrity",e:"The Police / solo artist",t:"celebrity",ch:85,rh:82,ec:65,fo:72,ap:80},
+  {n:"Bruce Dickinson",p:"Celebrity",e:"Iron Maiden frontman",t:"celebrity",ch:82,rh:80,ec:60,fo:58,ap:78},
+  {n:"Ozzy Osbourne",p:"Celebrity",e:"Black Sabbath / Prince of Darkness",t:"celebrity",ch:85,rh:65,ec:45,fo:38,ap:80},
+  {n:"David Gilmour",p:"Liberal celebrity",e:"Pink Floyd guitarist / icon",t:"celebrity",ch:82,rh:75,ec:58,fo:62,ap:85},
+  {n:"Stevie Nicks",p:"Celebrity",e:"Fleetwood Mac / rock goddess",t:"celebrity",ch:92,rh:85,ec:62,fo:55,ap:90},
+  {n:"Jill Biden",p:"Democratic",e:"First Lady / educator",t:"candidate",ch:68,rh:65,ec:62,fo:65,ap:58},
+  {n:"Lindsay Graham",p:"Republican",e:"Senator / commentator",t:"candidate",ch:62,rh:68,ec:60,fo:65,ap:48},
+  {n:"Gavin Newsom",p:"Democratic",e:"California governor",t:"candidate",ch:75,rh:75,ec:68,fo:62,ap:55},
+  {n:"Glenn Beck",p:"Conservative media",e:"Radio / TV host",t:"celebrity",ch:68,rh:75,ec:58,fo:52,ap:45},
+  {n:"Piers Morgan",p:"Celebrity",e:"British TV host / commentator",t:"celebrity",ch:68,rh:78,ec:55,fo:60,ap:48},
+  {n:"Rick Ross",p:"Celebrity",e:"Rapper / entrepreneur",t:"celebrity",ch:78,rh:72,ec:65,fo:42,ap:68},
+  {n:"Nicki Minaj",p:"Celebrity",e:"Rap queen",t:"celebrity",ch:88,rh:82,ec:65,fo:45,ap:75},
+  {n:"Cardi B",p:"Celebrity",e:"Rapper / personality",t:"celebrity",ch:85,rh:80,ec:60,fo:40,ap:72},
+  {n:"Doja Cat",p:"Celebrity",e:"Pop / rap artist",t:"celebrity",ch:85,rh:78,ec:58,fo:38,ap:72},
+  {n:"Post Malone",p:"Celebrity",e:"Pop / rap artist",t:"celebrity",ch:80,rh:72,ec:55,fo:38,ap:75},
+  {n:"Lizzo",p:"Liberal celebrity",e:"Singer / activist",t:"celebrity",ch:85,rh:80,ec:60,fo:50,ap:70},
+  {n:"Harry Styles",p:"Celebrity",e:"Pop / rock star",t:"celebrity",ch:92,rh:78,ec:60,fo:58,ap:88},
+  {n:"Billie Eilish",p:"Liberal celebrity",e:"Pop / alt icon",t:"celebrity",ch:88,rh:80,ec:58,fo:55,ap:82},
+  {n:"Bruno Mars",p:"Celebrity",e:"Pop / funk star",t:"celebrity",ch:90,rh:80,ec:62,fo:50,ap:88},
+  {n:"Beyoncé",p:"Celebrity",e:"Queen Bey / pop icon",t:"celebrity",ch:97,rh:88,ec:75,fo:62,ap:92},
+  {n:"Rihanna",p:"Celebrity",e:"Pop star / entrepreneur",t:"celebrity",ch:92,rh:80,ec:72,fo:55,ap:88},
+  {n:"Chiron",p:"Fictional",e:"Percy Jackson — trainer of heroes",t:"celebrity",ch:88,rh:92,ec:70,fo:95,ap:85},
+  {n:"Annabeth Chase",p:"Fictional",e:"Percy Jackson — daughter of Athena",t:"celebrity",ch:80,rh:88,ec:88,fo:85,ap:82},
+  {n:"Percy Jackson",p:"Fictional",e:"Percy Jackson — son of Poseidon",t:"celebrity",ch:85,rh:72,ec:60,fo:80,ap:88},
+  {n:"Luke Skywalker",p:"Fictional",e:"Star Wars — Jedi Knight",t:"celebrity",ch:88,rh:78,ec:62,fo:90,ap:90},
+  {n:"Darth Vader",p:"Fictional",e:"Star Wars — Dark Lord",t:"celebrity",ch:85,rh:80,ec:65,fo:88,ap:55},
+  {n:"Hermione Granger",p:"Fictional",e:"Harry Potter — brightest witch",t:"celebrity",ch:78,rh:92,ec:88,fo:80,ap:85},
+  {n:"Harry Potter",p:"Fictional",e:"Harry Potter — The Boy Who Lived",t:"celebrity",ch:85,rh:72,ec:60,fo:82,ap:90},
+  {n:"Dumbledore",p:"Fictional",e:"Harry Potter — Hogwarts headmaster",t:"celebrity",ch:92,rh:98,ec:72,fo:88,ap:88},
+  {n:"Tony Stark",p:"Fictional",e:"Marvel — Iron Man",t:"celebrity",ch:92,rh:88,ec:98,fo:80,ap:80},
+  {n:"Captain America",p:"Fictional",e:"Marvel — Steve Rogers",t:"celebrity",ch:90,rh:88,ec:70,fo:85,ap:95},
+  {n:"Walter White",p:"Fictional",e:"Breaking Bad — chemistry teacher",t:"celebrity",ch:78,rh:82,ec:92,fo:48,ap:45},
+  {n:"Tyrion Lannister",p:"Fictional",e:"Game of Thrones — Hand of King",t:"celebrity",ch:85,rh:98,ec:82,fo:88,ap:68},
+  {n:"Jon Snow",p:"Fictional",e:"Game of Thrones — King in the North",t:"celebrity",ch:80,rh:68,ec:62,fo:85,ap:82},
+  {n:"Daenerys Targaryen",p:"Fictional",e:"Game of Thrones — Mother of Dragons",t:"celebrity",ch:92,rh:88,ec:60,fo:80,ap:70},
+  {n:"Sherlock Holmes",p:"Fictional",e:"Classic literature — consulting detective",t:"celebrity",ch:72,rh:88,ec:70,fo:75,ap:65},
+  {n:"James Bond",p:"Fictional",e:"007 — secret agent",t:"celebrity",ch:92,rh:80,ec:65,fo:92,ap:85},
+  {n:"Thanos",p:"Fictional",e:"Marvel — the Mad Titan",t:"celebrity",ch:78,rh:85,ec:50,fo:88,ap:30},
+  {n:"SpongeBob SquarePants",p:"Fictional",e:"Bikini Bottom — fry cook",t:"celebrity",ch:92,rh:68,ec:48,fo:30,ap:90},
+  {n:"Batman",p:"Fictional",e:"DC — the Dark Knight",t:"celebrity",ch:82,rh:72,ec:88,fo:80,ap:78},
+  {n:"Superman",p:"Fictional",e:"DC — Man of Steel",t:"celebrity",ch:90,rh:82,ec:70,fo:88,ap:95},
+  {n:"MrBeast",p:"Internet personality",e:"YouTube megastar / philanthropist",t:"celebrity",ch:92,rh:80,ec:85,fo:55,ap:95},
+  {n:"Logan Paul",p:"Internet personality",e:"YouTuber / boxer / WWE",t:"celebrity",ch:82,rh:72,ec:70,fo:40,ap:62},
+  {n:"Jake Paul",p:"Internet personality",e:"YouTuber / boxer",t:"celebrity",ch:78,rh:70,ec:68,fo:38,ap:55},
+  {n:"KSI",p:"Internet personality",e:"YouTuber / rapper / boxer",t:"celebrity",ch:82,rh:75,ec:68,fo:42,ap:72},
+  {n:"Pokimane",p:"Internet personality",e:"Twitch streamer / content creator",t:"celebrity",ch:82,rh:72,ec:60,fo:45,ap:78},
+  {n:"David Dobrik",p:"Internet personality",e:"YouTuber / Vlog Squad",t:"celebrity",ch:85,rh:70,ec:62,fo:38,ap:70},
+  {n:"Hasan Piker",p:"Liberal internet",e:"Twitch political streamer",t:"celebrity",ch:78,rh:85,ec:72,fo:68,ap:65},
+  {n:"Candace Owens",p:"Conservative media",e:"Political commentator / podcaster",t:"celebrity",ch:75,rh:82,ec:62,fo:58,ap:50},
+  {n:"Matt Walsh",p:"Conservative media",e:"Daily Wire commentator",t:"celebrity",ch:65,rh:80,ec:58,fo:52,ap:45},
+  {n:"Tomi Lahren",p:"Conservative media",e:"TV / social media commentator",t:"celebrity",ch:72,rh:75,ec:58,fo:52,ap:48},
+  {n:"Ana Kasparian",p:"Liberal media",e:"The Young Turks host",t:"celebrity",ch:72,rh:82,ec:65,fo:60,ap:55},
+  {n:"Cenk Uygur",p:"Liberal media",e:"The Young Turks founder",t:"celebrity",ch:70,rh:80,ec:65,fo:60,ap:52},
+  {n:"PewDiePie",p:"Internet personality",e:"YouTube legend / 100M+ subs",t:"celebrity",ch:82,rh:72,ec:62,fo:40,ap:78},
+  {n:"Markiplier",p:"Internet personality",e:"YouTuber / gamer / actor",t:"celebrity",ch:85,rh:78,ec:60,fo:42,ap:82},
+  {n:"Jacksepticeye",p:"Internet personality",e:"YouTuber / gamer / Irish icon",t:"celebrity",ch:88,rh:80,ec:60,fo:45,ap:85},
+  {n:"Ninja",p:"Internet personality",e:"Fortnite streamer / gaming icon",t:"celebrity",ch:78,rh:68,ec:58,fo:35,ap:68},
+  {n:"Shroud",p:"Internet personality",e:"Twitch / FPS gaming legend",t:"celebrity",ch:70,rh:62,ec:55,fo:35,ap:70},
+  {n:"xQc",p:"Internet personality",e:"Twitch megastreamer",t:"celebrity",ch:78,rh:70,ec:50,fo:32,ap:65},
+  {n:"Asmongold",p:"Internet personality",e:"Twitch streamer / commentator",t:"celebrity",ch:72,rh:75,ec:52,fo:35,ap:62},
+  {n:"Valkyrae",p:"Internet personality",e:"YouTube Gaming / streamer",t:"celebrity",ch:80,rh:70,ec:55,fo:38,ap:75},
+  {n:"Corpse Husband",p:"Internet personality",e:"YouTuber / musician",t:"celebrity",ch:78,rh:68,ec:48,fo:35,ap:72},
+  {n:"Dream",p:"Internet personality",e:"Minecraft YouTuber",t:"celebrity",ch:78,rh:68,ec:55,fo:32,ap:65},
+  {n:"Technoblade",p:"Internet personality",e:"Minecraft legend (never dies)",t:"celebrity",ch:85,rh:82,ec:60,fo:40,ap:88},
+  {n:"Addison Rae",p:"Internet personality",e:"TikTok star / actress",t:"celebrity",ch:80,rh:62,ec:55,fo:35,ap:72},
+  {n:"Charli D'Amelio",p:"Internet personality",e:"TikTok queen / most followed",t:"celebrity",ch:80,rh:60,ec:55,fo:32,ap:78},
+  {n:"Dixie D'Amelio",p:"Internet personality",e:"TikTok / singer",t:"celebrity",ch:75,rh:60,ec:52,fo:30,ap:68},
+  {n:"Khaby Lame",p:"Internet personality",e:"TikTok — most followed globally",t:"celebrity",ch:88,rh:55,ec:55,fo:50,ap:88},
+  {n:"Zach King",p:"Internet personality",e:"TikTok / YouTube magic creator",t:"celebrity",ch:80,rh:62,ec:60,fo:40,ap:78},
+  {n:"Bella Poarch",p:"Internet personality",e:"TikTok star / pop singer",t:"celebrity",ch:78,rh:58,ec:50,fo:32,ap:72},
+  {n:"Liza Koshy",p:"Internet personality",e:"YouTuber / actress / host",t:"celebrity",ch:88,rh:80,ec:58,fo:40,ap:82},
+  {n:"Lilly Singh",p:"Liberal internet",e:"YouTuber / comedian / TV host",t:"celebrity",ch:82,rh:78,ec:58,fo:48,ap:72},
+  {n:"Casey Neistat",p:"Internet personality",e:"YouTube filmmaker / vlogger",t:"celebrity",ch:78,rh:72,ec:65,fo:48,ap:75},
+  {n:"Philip DeFranco",p:"Internet personality",e:"YouTube news / commentary",t:"celebrity",ch:72,rh:78,ec:62,fo:55,ap:68},
+  {n:"Ethan Klein",p:"Liberal internet",e:"H3H3 / podcast host",t:"celebrity",ch:72,rh:78,ec:55,fo:45,ap:60},
+  {n:"Shane Dawson",p:"Internet personality",e:"YouTuber / documentary maker",t:"celebrity",ch:75,rh:70,ec:52,fo:35,ap:58},
+  {n:"James Charles",p:"Internet personality",e:"Beauty YouTuber",t:"celebrity",ch:78,rh:68,ec:55,fo:32,ap:60},
+  {n:"NikkieTutorials",p:"Internet personality",e:"Beauty YouTuber / TV host",t:"celebrity",ch:80,rh:72,ec:58,fo:40,ap:72},
+  {n:"Jeffree Star",p:"Internet personality",e:"Beauty mogul / YouTuber",t:"celebrity",ch:75,rh:68,ec:70,fo:30,ap:52},
+  {n:"Steven He",p:"Internet personality",e:"TikTok / YouTube comedian",t:"celebrity",ch:85,rh:80,ec:58,fo:42,ap:82},
+  {n:"Jenna Marbles",p:"Internet personality",e:"YouTube legend (retired)",t:"celebrity",ch:85,rh:72,ec:55,fo:38,ap:85},
+  {n:"iJustine",p:"Internet personality",e:"Tech YouTuber / pioneer",t:"celebrity",ch:78,rh:68,ec:60,fo:40,ap:72},
+  {n:"Rhett & Link",p:"Internet personality",e:"Good Mythical Morning hosts",t:"celebrity",ch:82,rh:75,ec:60,fo:40,ap:80},
+  {n:"Dude Perfect",p:"Internet personality",e:"Sports trick shot YouTubers",t:"celebrity",ch:80,rh:68,ec:62,fo:38,ap:82},
+  {n:"Smosh",p:"Internet personality",e:"OG YouTube comedy channel",t:"celebrity",ch:78,rh:70,ec:55,fo:35,ap:72},
+  {n:"Vsauce (Michael Stevens)",p:"Internet personality",e:"YouTube science / philosophy",t:"celebrity",ch:80,rh:92,ec:72,fo:60,ap:82},
+  {n:"Veritasium (Derek Muller)",p:"Internet personality",e:"YouTube science educator",t:"celebrity",ch:75,rh:88,ec:72,fo:58,ap:78},
+  {n:"CGP Grey",p:"Internet personality",e:"YouTube explainer / anonymous",t:"celebrity",ch:65,rh:90,ec:75,fo:65,ap:70},
+  {n:"Kurzgesagt",p:"Internet personality",e:"YouTube animated explainers",t:"celebrity",ch:70,rh:88,ec:75,fo:68,ap:75},
+  {n:"Lex Fridman",p:"Internet personality",e:"Podcast / AI researcher",t:"celebrity",ch:68,rh:80,ec:70,fo:68,ap:68},
+  {n:"Andrew Huberman",p:"Internet personality",e:"Neuroscience podcast host",t:"celebrity",ch:72,rh:80,ec:65,fo:52,ap:70},
+  {n:"Steven Crowder",p:"Conservative internet",e:"Louder with Crowder host",t:"celebrity",ch:68,rh:78,ec:60,fo:52,ap:45},
+  {n:"Tim Pool",p:"Conservative internet",e:"YouTuber / journalist",t:"celebrity",ch:65,rh:72,ec:58,fo:52,ap:48},
+  {n:"Destiny",p:"Liberal internet",e:"Political streamer / debater",t:"celebrity",ch:68,rh:88,ec:68,fo:62,ap:52},
+  {n:"HasanAbi",p:"Liberal internet",e:"Twitch political commentator",t:"celebrity",ch:75,rh:85,ec:70,fo:65,ap:60},
+  {n:"Nick Fuentes",p:"Far-right internet",e:"Controversial political streamer",t:"celebrity",ch:62,rh:75,ec:48,fo:40,ap:28},
+  {n:"Ian Miles Cheong",p:"Conservative internet",e:"Political commentator",t:"celebrity",ch:52,rh:65,ec:48,fo:42,ap:35},
+  {n:"Shoe0nHead",p:"Internet personality",e:"YouTube / political commentator",t:"celebrity",ch:68,rh:72,ec:52,fo:45,ap:52},
+  {n:"Brittany Venti",p:"Internet personality",e:"Streamer / commentator",t:"celebrity",ch:62,rh:65,ec:48,fo:38,ap:42},
+  {n:"Trisha Paytas",p:"Internet personality",e:"YouTuber / podcaster",t:"celebrity",ch:75,rh:65,ec:48,fo:28,ap:52},
+  {n:"Chris Chan",p:"Internet personality",e:"Internet legend / Sonichu creator",t:"celebrity",ch:38,rh:42,ec:22,fo:15,ap:20},
+  {n:"Alexandria Ocasio-Cortez",p:"Democratic",e:"NY congresswoman / AOC",t:"candidate",ch:88,rh:88,ec:68,fo:58,ap:65},
+  {n:"Abdul El-Sayed",p:"Democratic",e:"Physician / Michigan Senate candidate",t:"candidate",ch:74,rh:80,ec:72,fo:55,ap:55},
+  {n:"Zohran Mamdani",p:"Democratic",e:"NYC mayor",t:"candidate",ch:85,rh:85,ec:65,fo:50,ap:68},
+  {n:"Chuck Schumer",p:"Democratic",e:"Senate Democratic leader",t:"candidate",ch:55,rh:68,ec:70,fo:68,ap:38},
+  {n:"Nancy Pelosi",p:"Democratic",e:"Former House Speaker",t:"candidate",ch:68,rh:72,ec:80,fo:72,ap:48},
+  {n:"Hakeem Jeffries",p:"Democratic",e:"House Democratic leader",t:"candidate",ch:72,rh:78,ec:68,fo:60,ap:52},
+  {n:"Cory Booker",p:"Democratic",e:"NJ senator / 2020 candidate",t:"candidate",ch:82,rh:88,ec:64,fo:60,ap:60},
+  {n:"Amy Klobuchar",p:"Democratic",e:"MN senator / 2020 candidate",t:"candidate",ch:68,rh:75,ec:70,fo:62,ap:58},
+  {n:"Gretchen Whitmer",p:"Democratic",e:"Michigan governor",t:"candidate",ch:74,rh:72,ec:72,fo:55,ap:64},
+  {n:"JB Pritzker",p:"Democratic",e:"Illinois governor",t:"candidate",ch:66,rh:76,ec:78,fo:55,ap:56},
+  {n:"Josh Shapiro",p:"Democratic",e:"Pennsylvania governor",t:"candidate",ch:76,rh:78,ec:72,fo:58,ap:68},
+  {n:"Wes Moore",p:"Democratic",e:"Maryland governor",t:"candidate",ch:84,rh:86,ec:68,fo:70,ap:66},
+  {n:"Tim Walz",p:"Democratic",e:"Minnesota governor / 2024 VP nominee",t:"candidate",ch:74,rh:68,ec:66,fo:52,ap:56},
+  {n:"Jon Ossoff",p:"Democratic",e:"Georgia senator",t:"candidate",ch:72,rh:80,ec:64,fo:58,ap:60},
+  {n:"Raphael Warnock",p:"Democratic",e:"Georgia senator / pastor",t:"candidate",ch:80,rh:90,ec:62,fo:55,ap:64},
+  {n:"Ro Khanna",p:"Democratic",e:"California congressman",t:"candidate",ch:66,rh:74,ec:76,fo:60,ap:52},
+  {n:"Chris Murphy",p:"Democratic",e:"Connecticut senator",t:"candidate",ch:66,rh:78,ec:62,fo:66,ap:54},
+  {n:"Beto O'Rourke",p:"Democratic",e:"Texas politician / 2020 candidate",t:"candidate",ch:78,rh:72,ec:58,fo:50,ap:52},
+  {n:"Stacey Abrams",p:"Democratic",e:"Georgia voting rights leader",t:"candidate",ch:74,rh:82,ec:68,fo:52,ap:58},
+  {n:"Jasmine Crockett",p:"Democratic",e:"Texas congresswoman",t:"candidate",ch:82,rh:84,ec:58,fo:48,ap:56},
+  {n:"John Fetterman",p:"Democratic",e:"Pennsylvania senator",t:"candidate",ch:72,rh:60,ec:60,fo:52,ap:54},
+  {n:"Michelle Obama",p:"Democratic",e:"Former First Lady",t:"candidate",ch:94,rh:92,ec:66,fo:60,ap:86},
+  {n:"Elissa Slotkin",p:"Democratic",e:"Michigan senator / ex-CIA",t:"candidate",ch:66,rh:72,ec:62,fo:78,ap:56},
+  {n:"Ruben Gallego",p:"Democratic",e:"Arizona senator / Marine vet",t:"candidate",ch:74,rh:70,ec:62,fo:62,ap:58},
+  {n:"Jared Polis",p:"Democratic",e:"Colorado governor",t:"candidate",ch:64,rh:68,ec:80,fo:50,ap:58},
+  {n:"Katie Porter",p:"Democratic",e:"Former California congresswoman",t:"candidate",ch:68,rh:76,ec:74,fo:48,ap:50},
+  {n:"Joe Manchin",p:"Independent",e:"Former West Virginia senator",t:"candidate",ch:62,rh:62,ec:68,fo:58,ap:52},
+  {n:"Howard Dean",p:"Democratic",e:"2004 candidate / DNC chair",t:"candidate",ch:72,rh:82,ec:62,fo:50,ap:52},
+  {n:"Michael Dukakis",p:"Democratic",e:"1988 candidate",t:"candidate",ch:45,rh:55,ec:68,fo:50,ap:48},
+  {n:"Ted Kennedy",p:"Democratic",e:"Massachusetts senator / 1980 candidate",t:"candidate",ch:84,rh:90,ec:68,fo:70,ap:68},
+  {n:"John Edwards",p:"Democratic",e:"2004 VP nominee",t:"candidate",ch:80,rh:80,ec:62,fo:48,ap:40},
+  {n:"Tim Kaine",p:"Democratic",e:"Virginia senator / 2016 VP nominee",t:"candidate",ch:62,rh:66,ec:62,fo:66,ap:54},
+  {n:"Joe Lieberman",p:"Democratic",e:"2000 VP nominee",t:"candidate",ch:56,rh:68,ec:60,fo:74,ap:56},
+  {n:"Pete Hegseth",p:"Republican",e:"Secretary of Defense / ex-Fox host",t:"candidate",ch:74,rh:70,ec:52,fo:68,ap:48},
+  {n:"JD Vance",p:"Republican",e:"Vice President / Ohio ex-senator",t:"candidate",ch:72,rh:82,ec:66,fo:62,ap:56},
+  {n:"Marco Rubio",p:"Republican",e:"Secretary of State / 2016 candidate",t:"candidate",ch:72,rh:80,ec:64,fo:84,ap:60},
+  {n:"Ted Cruz",p:"Republican",e:"Texas senator / 2016 candidate",t:"candidate",ch:58,rh:86,ec:64,fo:68,ap:46},
+  {n:"Josh Hawley",p:"Republican",e:"Missouri senator",t:"candidate",ch:66,rh:76,ec:62,fo:58,ap:50},
+  {n:"Mitch McConnell",p:"Republican",e:"Longtime Senate leader",t:"candidate",ch:42,rh:62,ec:72,fo:78,ap:38},
+  {n:"Kevin McCarthy",p:"Republican",e:"Former House Speaker",t:"candidate",ch:60,rh:60,ec:64,fo:52,ap:46},
+  {n:"Mike Johnson",p:"Republican",e:"House Speaker",t:"candidate",ch:60,rh:68,ec:62,fo:54,ap:50},
+  {n:"Marjorie Taylor Greene",p:"Republican",e:"Georgia congresswoman",t:"candidate",ch:70,rh:72,ec:50,fo:42,ap:42},
+  {n:"Matt Gaetz",p:"Republican",e:"Former Florida congressman",t:"candidate",ch:70,rh:76,ec:52,fo:46,ap:40},
+  {n:"Lauren Boebert",p:"Republican",e:"Colorado congresswoman",t:"candidate",ch:68,rh:62,ec:48,fo:40,ap:46},
+  {n:"Tom Cotton",p:"Republican",e:"Arkansas senator / Army vet",t:"candidate",ch:60,rh:70,ec:60,fo:78,ap:50},
+  {n:"Rand Paul",p:"Republican",e:"Kentucky senator / 2016 candidate",t:"candidate",ch:58,rh:72,ec:72,fo:62,ap:48},
+  {n:"Greg Abbott",p:"Republican",e:"Texas governor",t:"candidate",ch:58,rh:66,ec:72,fo:52,ap:56},
+  {n:"Brian Kemp",p:"Republican",e:"Georgia governor",t:"candidate",ch:62,rh:62,ec:72,fo:50,ap:66},
+  {n:"Glenn Youngkin",p:"Republican",e:"Former Virginia governor",t:"candidate",ch:70,rh:70,ec:76,fo:52,ap:60},
+  {n:"Kristi Noem",p:"Republican",e:"Former SD governor / DHS secretary",t:"candidate",ch:70,rh:64,ec:58,fo:50,ap:46},
+  {n:"Sarah Huckabee Sanders",p:"Republican",e:"Arkansas governor / ex-press secretary",t:"candidate",ch:72,rh:78,ec:60,fo:48,ap:54},
+  {n:"Tim Scott",p:"Republican",e:"South Carolina senator / 2024 candidate",t:"candidate",ch:78,rh:76,ec:66,fo:56,ap:62},
+  {n:"Ben Carson",p:"Republican",e:"Neurosurgeon / 2016 candidate",t:"candidate",ch:66,rh:62,ec:58,fo:44,ap:58},
+  {n:"Rudy Giuliani",p:"Republican",e:"Former NYC mayor / 2008 candidate",t:"candidate",ch:66,rh:76,ec:64,fo:58,ap:44},
+  {n:"Chris Christie",p:"Republican",e:"Former NJ governor / 2016 candidate",t:"candidate",ch:70,rh:82,ec:62,fo:50,ap:48},
+  {n:"Liz Cheney",p:"Republican",e:"Former Wyoming congresswoman",t:"candidate",ch:56,rh:76,ec:62,fo:80,ap:52},
+  {n:"Dick Cheney",p:"Republican",e:"Former Vice President",t:"candidate",ch:42,rh:58,ec:68,fo:88,ap:34},
+  {n:"Mike Pompeo",p:"Republican",e:"Former Secretary of State / CIA director",t:"candidate",ch:58,rh:70,ec:62,fo:80,ap:48},
+  {n:"Kash Patel",p:"Republican",e:"FBI director",t:"candidate",ch:62,rh:64,ec:48,fo:58,ap:44},
+  {n:"Steve Bannon",p:"Republican",e:"Media host / ex-White House strategist",t:"candidate",ch:66,rh:80,ec:58,fo:58,ap:38},
+  {n:"Donald Trump Jr.",p:"Republican",e:"Businessman / political figure",t:"candidate",ch:70,rh:68,ec:66,fo:44,ap:50},
+  {n:"Ivanka Trump",p:"Republican",e:"Businesswoman / ex-White House adviser",t:"candidate",ch:76,rh:66,ec:70,fo:50,ap:52},
+  {n:"Melania Trump",p:"Republican",e:"First Lady / former model",t:"candidate",ch:72,rh:50,ec:56,fo:48,ap:56},
+  {n:"Sarah Palin",p:"Republican",e:"2008 VP nominee / ex-Alaska governor",t:"candidate",ch:84,rh:70,ec:50,fo:38,ap:50},
+  {n:"Paul Ryan",p:"Republican",e:"Former House Speaker / 2012 VP nominee",t:"candidate",ch:58,rh:70,ec:80,fo:58,ap:52},
+  {n:"Bob Dole",p:"Republican",e:"1996 candidate / WWII vet",t:"candidate",ch:54,rh:66,ec:66,fo:70,ap:60},
+  {n:"Dan Quayle",p:"Republican",e:"Former Vice President",t:"candidate",ch:50,rh:46,ec:56,fo:56,ap:42},
+  {n:"Laura Bush",p:"Republican",e:"Former First Lady / librarian",t:"candidate",ch:78,rh:70,ec:56,fo:52,ap:76},
+  {n:"Nelson Mandela",p:"World president",e:"South Africa 1994–1999",t:"candidate",ch:96,rh:94,ec:66,fo:90,ap:97},
+  {n:"Vladimir Putin",p:"World president",e:"Russia",t:"candidate",ch:66,rh:68,ec:64,fo:82,ap:30},
+  {n:"Volodymyr Zelensky",p:"World president",e:"Ukraine",t:"candidate",ch:90,rh:90,ec:56,fo:80,ap:72},
+  {n:"Emmanuel Macron",p:"World president",e:"France",t:"candidate",ch:72,rh:82,ec:68,fo:72,ap:42},
+  {n:"Charles de Gaulle",p:"World president",e:"France 1959–1969",t:"candidate",ch:80,rh:88,ec:72,fo:88,ap:72},
+  {n:"Lula da Silva",p:"World president",e:"Brazil",t:"candidate",ch:88,rh:88,ec:70,fo:74,ap:64},
+  {n:"Jair Bolsonaro",p:"World president",e:"Brazil 2019–2022",t:"candidate",ch:70,rh:66,ec:56,fo:48,ap:44},
+  {n:"Xi Jinping",p:"World president",e:"China",t:"candidate",ch:52,rh:56,ec:74,fo:82,ap:30},
+  {n:"Javier Milei",p:"World president",e:"Argentina",t:"candidate",ch:78,rh:74,ec:60,fo:52,ap:52},
+  {n:"Claudia Sheinbaum",p:"World president",e:"Mexico",t:"candidate",ch:66,rh:68,ec:72,fo:58,ap:70},
+  {n:"Andrés Manuel López Obrador",p:"World president",e:"Mexico 2018–2024",t:"candidate",ch:78,rh:76,ec:60,fo:50,ap:66},
+  {n:"Recep Tayyip Erdoğan",p:"World president",e:"Turkey",t:"candidate",ch:74,rh:80,ec:58,fo:70,ap:38},
+  {n:"Mikhail Gorbachev",p:"World president",e:"Soviet Union 1985–1991",t:"candidate",ch:74,rh:78,ec:46,fo:88,ap:62},
+  {n:"Boris Yeltsin",p:"World president",e:"Russia 1991–1999",t:"candidate",ch:68,rh:62,ec:36,fo:58,ap:38},
+  {n:"Lech Wałęsa",p:"World president",e:"Poland / Solidarity leader",t:"candidate",ch:78,rh:72,ec:56,fo:66,ap:68},
+  {n:"Václav Havel",p:"World president",e:"Czech Republic",t:"candidate",ch:78,rh:88,ec:56,fo:70,ap:80},
+  {n:"Corazon Aquino",p:"World president",e:"Philippines 1986–1992",t:"candidate",ch:76,rh:70,ec:52,fo:60,ap:76},
+  {n:"Atatürk",p:"World president",e:"Founder of modern Turkey",t:"candidate",ch:90,rh:86,ec:78,fo:84,ap:80},
+  {n:"Sukarno",p:"World president",e:"Indonesia 1945–1967",t:"candidate",ch:88,rh:90,ec:44,fo:70,ap:52},
+  {n:"Sun Yat-sen",p:"World president",e:"Founding father of modern China",t:"candidate",ch:80,rh:82,ec:56,fo:64,ap:72},
+  {n:"Kwame Nkrumah",p:"World president",e:"Ghana independence leader",t:"candidate",ch:84,rh:86,ec:56,fo:68,ap:58},
+  {n:"Simón Bolívar",p:"World president",e:"Liberator of South America",t:"candidate",ch:90,rh:90,ec:50,fo:84,ap:70},
+  {n:"Benito Juárez",p:"World president",e:"Mexico 1858–1872",t:"candidate",ch:70,rh:74,ec:62,fo:76,ap:80},
+  {n:"Juan Perón",p:"World president",e:"Argentina",t:"candidate",ch:86,rh:84,ec:58,fo:56,ap:62},
+  {n:"Salvador Allende",p:"World president",e:"Chile 1970–1973",t:"candidate",ch:72,rh:78,ec:44,fo:52,ap:56},
+  {n:"Winston Churchill",p:"Prime minister",e:"United Kingdom 1940–1945, 1951–1955",t:"candidate",ch:86,rh:99,ec:60,fo:94,ap:82},
+  {n:"Margaret Thatcher",p:"Prime minister",e:"United Kingdom 1979–1990",t:"candidate",ch:78,rh:86,ec:76,fo:82,ap:54},
+  {n:"Tony Blair",p:"Prime minister",e:"United Kingdom 1997–2007",t:"candidate",ch:88,rh:88,ec:74,fo:70,ap:62},
+  {n:"Boris Johnson",p:"Prime minister",e:"United Kingdom 2019–2022",t:"candidate",ch:84,rh:76,ec:56,fo:56,ap:46},
+  {n:"Clement Attlee",p:"Prime minister",e:"United Kingdom 1945–1951",t:"candidate",ch:48,rh:56,ec:78,fo:72,ap:74},
+  {n:"Neville Chamberlain",p:"Prime minister",e:"United Kingdom 1937–1940",t:"candidate",ch:42,rh:58,ec:60,fo:30,ap:30},
+  {n:"Keir Starmer",p:"Prime minister",e:"United Kingdom",t:"candidate",ch:46,rh:58,ec:60,fo:62,ap:32},
+  {n:"Rishi Sunak",p:"Prime minister",e:"United Kingdom 2022–2024",t:"candidate",ch:56,rh:62,ec:74,fo:56,ap:34},
+  {n:"Theresa May",p:"Prime minister",e:"United Kingdom 2016–2019",t:"candidate",ch:46,rh:54,ec:58,fo:56,ap:40},
+  {n:"David Cameron",p:"Prime minister",e:"United Kingdom 2010–2016",t:"candidate",ch:72,rh:76,ec:70,fo:62,ap:50},
+  {n:"Benjamin Disraeli",p:"Prime minister",e:"United Kingdom 1868, 1874–1880",t:"candidate",ch:84,rh:92,ec:66,fo:78,ap:68},
+  {n:"William Gladstone",p:"Prime minister",e:"United Kingdom, four terms",t:"candidate",ch:76,rh:92,ec:76,fo:68,ap:70},
+  {n:"Justin Trudeau",p:"Prime minister",e:"Canada 2015–2025",t:"candidate",ch:84,rh:72,ec:56,fo:62,ap:50},
+  {n:"Pierre Trudeau",p:"Prime minister",e:"Canada 1968–1984",t:"candidate",ch:90,rh:86,ec:58,fo:68,ap:66},
+  {n:"Mark Carney",p:"Prime minister",e:"Canada / ex-central banker",t:"candidate",ch:62,rh:72,ec:92,fo:70,ap:62},
+  {n:"Jacinda Ardern",p:"Prime minister",e:"New Zealand 2017–2023",t:"candidate",ch:90,rh:86,ec:62,fo:66,ap:76},
+  {n:"Anthony Albanese",p:"Prime minister",e:"Australia",t:"candidate",ch:62,rh:64,ec:64,fo:58,ap:52},
+  {n:"Angela Merkel",p:"Chancellor",e:"Germany 2005–2021",t:"candidate",ch:60,rh:66,ec:84,fo:86,ap:78},
+  {n:"Otto von Bismarck",p:"Chancellor",e:"Germany 1871–1890",t:"candidate",ch:66,rh:80,ec:76,fo:94,ap:52},
+  {n:"Konrad Adenauer",p:"Chancellor",e:"West Germany 1949–1963",t:"candidate",ch:60,rh:68,ec:88,fo:84,ap:76},
+  {n:"Willy Brandt",p:"Chancellor",e:"West Germany 1969–1974",t:"candidate",ch:82,rh:82,ec:68,fo:88,ap:76},
+  {n:"Olaf Scholz",p:"Chancellor",e:"Germany 2021–2025",t:"candidate",ch:36,rh:46,ec:62,fo:56,ap:28},
+  {n:"Shinzo Abe",p:"Prime minister",e:"Japan 2006–2007, 2012–2020",t:"candidate",ch:72,rh:70,ec:76,fo:80,ap:62},
+  {n:"Indira Gandhi",p:"Prime minister",e:"India 1966–1977, 1980–1984",t:"candidate",ch:84,rh:84,ec:56,fo:80,ap:56},
+  {n:"Jawaharlal Nehru",p:"Prime minister",e:"India 1947–1964",t:"candidate",ch:88,rh:90,ec:62,fo:80,ap:80},
+  {n:"Narendra Modi",p:"Prime minister",e:"India",t:"candidate",ch:86,rh:88,ec:74,fo:76,ap:70},
+  {n:"Benjamin Netanyahu",p:"Prime minister",e:"Israel",t:"candidate",ch:78,rh:86,ec:72,fo:78,ap:42},
+  {n:"Golda Meir",p:"Prime minister",e:"Israel 1969–1974",t:"candidate",ch:76,rh:76,ec:56,fo:72,ap:60},
+  {n:"David Ben-Gurion",p:"Prime minister",e:"Israel's founding PM",t:"candidate",ch:84,rh:84,ec:70,fo:86,ap:78},
+  {n:"Yitzhak Rabin",p:"Prime minister",e:"Israel 1974–1977, 1992–1995",t:"candidate",ch:62,rh:68,ec:64,fo:88,ap:76},
+  {n:"Giorgia Meloni",p:"Prime minister",e:"Italy",t:"candidate",ch:80,rh:84,ec:62,fo:66,ap:60},
+  {n:"Silvio Berlusconi",p:"Prime minister",e:"Italy / media mogul",t:"candidate",ch:86,rh:80,ec:70,fo:46,ap:44},
+  {n:"Viktor Orbán",p:"Prime minister",e:"Hungary",t:"candidate",ch:72,rh:80,ec:64,fo:62,ap:40},
+  {n:"Lee Kuan Yew",p:"Prime minister",e:"Singapore 1959–1990",t:"candidate",ch:78,rh:86,ec:98,fo:90,ap:76},
+  {n:"Benazir Bhutto",p:"Prime minister",e:"Pakistan",t:"candidate",ch:86,rh:84,ec:50,fo:66,ap:64},
+  {n:"Mahathir Mohamad",p:"Prime minister",e:"Malaysia",t:"candidate",ch:68,rh:76,ec:82,fo:68,ap:58},
+  {n:"David Lloyd George",p:"Prime minister",e:"United Kingdom 1916–1922",t:"candidate",ch:86,rh:92,ec:70,fo:80,ap:66},
+  {n:"Harold Macmillan",p:"Prime minister",e:"United Kingdom 1957–1963",t:"candidate",ch:66,rh:74,ec:76,fo:68,ap:62},
+  {n:"Liz Truss",p:"Prime minister",e:"United Kingdom 2022 (49 days)",t:"candidate",ch:36,rh:44,ec:18,fo:44,ap:12},
+  {n:"Julius Caesar",p:"Dictator (ancient Rome)",e:"Roman general / dictator",t:"candidate",ch:94,rh:94,ec:66,fo:96,ap:62},
+  {n:"Augustus",p:"Emperor (ancient Rome)",e:"First Roman emperor",t:"candidate",ch:84,rh:80,ec:86,fo:90,ap:72},
+  {n:"Napoleon Bonaparte",p:"Dictator / emperor",e:"France 1799–1815",t:"candidate",ch:94,rh:90,ec:68,fo:92,ap:50},
+  {n:"Oliver Cromwell",p:"Dictator (Lord Protector)",e:"England 1653–1658",t:"candidate",ch:62,rh:72,ec:58,fo:80,ap:30},
+  {n:"Adolf Hitler",p:"Dictator",e:"Nazi Germany 1933–1945",t:"candidate",ch:60,rh:70,ec:30,fo:14,ap:3},
+  {n:"Joseph Stalin",p:"Dictator",e:"Soviet Union 1924–1953",t:"candidate",ch:44,rh:50,ec:54,fo:64,ap:6},
+  {n:"Benito Mussolini",p:"Dictator",e:"Fascist Italy 1922–1943",t:"candidate",ch:66,rh:72,ec:38,fo:26,ap:6},
+  {n:"Mao Zedong",p:"Dictator",e:"China 1949–1976",t:"candidate",ch:70,rh:74,ec:24,fo:66,ap:8},
+  {n:"Francisco Franco",p:"Dictator",e:"Spain 1939–1975",t:"candidate",ch:40,rh:44,ec:46,fo:50,ap:8},
+  {n:"Augusto Pinochet",p:"Dictator",e:"Chile 1973–1990",t:"candidate",ch:40,rh:44,ec:62,fo:46,ap:8},
+  {n:"Saddam Hussein",p:"Dictator",e:"Iraq 1979–2003",t:"candidate",ch:62,rh:60,ec:40,fo:30,ap:4},
+  {n:"Muammar Gaddafi",p:"Dictator",e:"Libya 1969–2011",t:"candidate",ch:68,rh:62,ec:44,fo:36,ap:6},
+  {n:"Idi Amin",p:"Dictator",e:"Uganda 1971–1979",t:"candidate",ch:66,rh:46,ec:10,fo:12,ap:3},
+  {n:"Pol Pot",p:"Dictator",e:"Cambodia 1975–1979",t:"candidate",ch:22,rh:30,ec:2,fo:10,ap:1},
+  {n:"Kim Il-sung",p:"Dictator",e:"North Korea 1948–1994",t:"candidate",ch:56,rh:60,ec:28,fo:50,ap:6},
+  {n:"Kim Jong-il",p:"Dictator",e:"North Korea 1994–2011",t:"candidate",ch:44,rh:40,ec:16,fo:38,ap:4},
+  {n:"Kim Jong-un",p:"Dictator",e:"North Korea",t:"candidate",ch:54,rh:48,ec:20,fo:46,ap:5},
+  {n:"Fidel Castro",p:"Dictator",e:"Cuba 1959–2008",t:"candidate",ch:94,rh:96,ec:30,fo:78,ap:26},
+  {n:"Nicolae Ceaușescu",p:"Dictator",e:"Romania 1965–1989",t:"candidate",ch:36,rh:44,ec:30,fo:44,ap:4},
+  {n:"Josip Broz Tito",p:"Dictator",e:"Yugoslavia 1945–1980",t:"candidate",ch:84,rh:74,ec:60,fo:84,ap:40},
+  {n:"Hideki Tojo",p:"Dictator",e:"Imperial Japan PM 1941–1944",t:"candidate",ch:36,rh:42,ec:40,fo:28,ap:4},
+  {n:"Manuel Noriega",p:"Dictator",e:"Panama 1983–1989",t:"candidate",ch:40,rh:36,ec:30,fo:26,ap:4},
+  {n:"Mobutu Sese Seko",p:"Dictator",e:"Zaire 1965–1997",t:"candidate",ch:66,rh:64,ec:14,fo:40,ap:6},
+  {n:"Robert Mugabe",p:"Dictator",e:"Zimbabwe 1980–2017",t:"candidate",ch:66,rh:76,ec:8,fo:34,ap:8},
+  {n:"Bashar al-Assad",p:"Dictator",e:"Syria 2000–2024",t:"candidate",ch:36,rh:36,ec:20,fo:30,ap:3},
+  {n:"Hosni Mubarak",p:"Dictator",e:"Egypt 1981–2011",t:"candidate",ch:38,rh:40,ec:48,fo:60,ap:12},
+  {n:"Ferdinand Marcos",p:"Dictator",e:"Philippines 1965–1986",t:"candidate",ch:70,rh:72,ec:32,fo:42,ap:8},
+  {n:"António Salazar",p:"Dictator",e:"Portugal 1932–1968",t:"candidate",ch:30,rh:40,ec:56,fo:40,ap:8},
+  {n:"Rafael Trujillo",p:"Dictator",e:"Dominican Republic 1930–1961",t:"candidate",ch:58,rh:52,ec:46,fo:36,ap:4},
+  {n:"François Duvalier",p:"Dictator",e:"Haiti 1957–1971",t:"candidate",ch:50,rh:46,ec:10,fo:18,ap:3},
+  {n:"Enver Hoxha",p:"Dictator",e:"Albania 1944–1985",t:"candidate",ch:40,rh:52,ec:20,fo:30,ap:4},
+  {n:"Slobodan Milošević",p:"Dictator",e:"Serbia / Yugoslavia 1989–2000",t:"candidate",ch:60,rh:64,ec:20,fo:20,ap:4},
+  {n:"Alexander Lukashenko",p:"Dictator",e:"Belarus 1994–present",t:"candidate",ch:50,rh:50,ec:48,fo:44,ap:8},
+  {n:"Mohammad Reza Pahlavi",p:"Monarch / autocrat",e:"Shah of Iran 1941–1979",t:"candidate",ch:60,rh:56,ec:60,fo:62,ap:18},
+  {n:"Ayatollah Khomeini",p:"Supreme leader",e:"Iran 1979–1989",t:"candidate",ch:78,rh:80,ec:30,fo:50,ap:8},
+  {n:"Haile Selassie",p:"Emperor",e:"Ethiopia 1930–1974",t:"candidate",ch:80,rh:86,ec:50,fo:78,ap:44},
+  {n:"Fulgencio Batista",p:"Dictator",e:"Cuba 1952–1959",t:"candidate",ch:50,rh:44,ec:50,fo:40,ap:6},
+  {n:"Hugo Chávez",p:"Strongman president",e:"Venezuela 1999–2013",t:"candidate",ch:94,rh:92,ec:40,fo:56,ap:36},
+  {n:"Nicolás Maduro",p:"Strongman president",e:"Venezuela 2013–2026",t:"candidate",ch:58,rh:50,ec:12,fo:34,ap:8},
+  {n:"Vladimir Lenin",p:"Revolutionary leader",e:"Soviet Union 1917–1924",t:"candidate",ch:76,rh:90,ec:46,fo:68,ap:20},
+  {n:"Nikita Khrushchev",p:"Soviet leader",e:"Soviet Union 1953–1964",t:"candidate",ch:78,rh:76,ec:52,fo:62,ap:30},
+  {n:"Leonid Brezhnev",p:"Soviet leader",e:"Soviet Union 1964–1982",t:"candidate",ch:44,rh:46,ec:44,fo:64,ap:20},
+  {n:"Deng Xiaoping",p:"Chinese leader",e:"China 1978–1989",t:"candidate",ch:54,rh:58,ec:92,fo:78,ap:44},
+  {n:"Zhou Enlai",p:"Chinese premier",e:"China 1949–1976",t:"candidate",ch:84,rh:80,ec:70,fo:92,ap:56},
+];
+
+const STATES = [
+  {n:"Pennsylvania",ev:19,lean:0},
+  {n:"Michigan",ev:15,lean:0},
+  {n:"Wisconsin",ev:10,lean:0},
+  {n:"Arizona",ev:11,lean:3},
+  {n:"Georgia",ev:16,lean:2},
+  {n:"Nevada",ev:6,lean:-2},
+  {n:"North Carolina",ev:16,lean:4},
+  {n:"Florida",ev:30,lean:8},
+  {n:"Texas",ev:40,lean:12},
+  {n:"California",ev:54,lean:-25},
+  {n:"New York",ev:28,lean:-18},
+  {n:"Ohio",ev:17,lean:8},
+  {n:"Minnesota",ev:10,lean:-6},
+];
+
+const ISSUES = [{k:'ch',l:'Charisma'},{k:'rh',l:'Oratory'},{k:'ec',l:'Economic record'},{k:'fo',l:'Foreign policy'},{k:'ap',l:'Public approval'}];
+
+const FACTS = [
+  (w,l) => `${w.n} dominates the debates and captures the news cycle from day one.`,
+  (w,l) => `${w.n} wins the crucial suburban vote in key swing counties.`,
+  (w,l) => `${l.n}'s campaign struggles to find a cohesive message, costing them Pennsylvania.`,
+  (w,l) => `Late-deciding voters break hard for ${w.n} in the final week.`,
+  (w,l) => `${w.n}'s ground game in the Rust Belt proves decisive on election night.`,
+  (w,l) => `${w.n} records record turnout among their core coalition.`,
+  (w,l) => `The economy narrative favors ${w.n}, sealing the Midwest battlegrounds.`,
+];
+
+function initials(name) {
+  return name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+
+function score(c) {
+  return c.ch * 0.25 + c.rh * 0.2 + c.ec * 0.2 + c.fo * 0.15 + c.ap * 0.2;
+}
+
+let selA = null, selB = null;
+
+function setupSearch(inpId, dropId, pillId, avatarId, nameId, metaId, side) {
+  const inp = document.getElementById(inpId);
+  const drop = document.getElementById(dropId);
+  const pill = document.getElementById(pillId);
+
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { drop.classList.remove('open'); return; }
+    const matches = C.filter(c => c.n.toLowerCase().includes(q)).slice(0, 9);
+    drop.innerHTML = matches.map((c, i) => {
+      const idx = C.indexOf(c);
+      return `<div class="drop-item" data-i="${idx}"><span class="drop-item-name">${c.n}</span><span class="drop-item-meta">${c.p} · ${c.e}</span></div>`;
+    }).join('');
+    drop.classList.toggle('open', matches.length > 0);
+  });
+
+  drop.addEventListener('click', e => {
+    const item = e.target.closest('.drop-item');
+    if (!item) return;
+    const c = C[+item.dataset.i];
+    inp.value = c.n;
+    drop.classList.remove('open');
+    document.getElementById(avatarId).textContent = initials(c.n);
+    document.getElementById(nameId).textContent = c.n;
+    document.getElementById(metaId).textContent = c.p + ' · ' + c.e;
+    pill.classList.add('show');
+    if (side === 'A') selA = c; else selB = c;
+    updateBtn();
+  });
+
+  document.addEventListener('click', e => {
+    if (!inp.contains(e.target) && !drop.contains(e.target)) drop.classList.remove('open');
+  });
+}
+
+function updateBtn() {
+  document.getElementById('simBtn').disabled = !(selA && selB && selA !== selB);
+}
+
+function simulate() {
+  const loading = document.getElementById('loading');
+  const results = document.getElementById('results');
+  loading.style.display = 'block';
+  results.classList.remove('show');
+  document.getElementById('simBtn').disabled = true;
+  setTimeout(() => { loading.style.display = 'none'; renderResults(selA, selB); }, 1800);
+}
+
+function renderResults(a, b) {
+  const sA = score(a), sB = score(b);
+  const total = sA + sB;
+  const pA = Math.round((sA / total) * 100);
+  const pB = 100 - pA;
+  const winner = pA >= pB ? a : b;
+  const loser = pA >= pB ? b : a;
+  const winPct = pA >= pB ? pA : pB;
+  const losePct = 100 - winPct;
+
+  const evBase = Math.round((winPct / 100) * 538);
+  const evW = Math.max(270, Math.min(420, evBase + Math.round((Math.random() - 0.5) * 24)));
+  const evL = 538 - evW;
+
+  const wb = document.getElementById('winnerBlock');
+  const isAWin = winner === a;
+  wb.style.background = isAWin ? 'linear-gradient(135deg, #0d1f35 0%, #1a3d6b 100%)' : 'linear-gradient(135deg, #1f0d0d 0%, #6b1a1a 100%)';
+  wb.style.setProperty('--winner-glow', isAWin ? 'rgba(74,144,217,0.25)' : 'rgba(217,74,74,0.25)');
+  document.getElementById('winnerName').textContent = winner.n + ' wins';
+  document.getElementById('winnerVerdict').textContent = evW + ' electoral votes · ' + winPct + '% popular share';
+
+  document.getElementById('barLabelA').textContent = a.n.split(' ').pop();
+  document.getElementById('barLabelB').textContent = b.n.split(' ').pop();
+  document.getElementById('barA').style.width = pA + '%';
+  document.getElementById('barA').textContent = pA >= 18 ? pA + '%' : '';
+  document.getElementById('barB').style.width = pB + '%';
+  document.getElementById('barB').textContent = pB >= 18 ? pB + '%' : '';
+  document.getElementById('pctA').textContent = pA + '% · ' + a.n.split(' ').pop();
+  document.getElementById('pctB').textContent = b.n.split(' ').pop() + ' · ' + pB + '%';
+
+  document.getElementById('evA').textContent = isAWin ? evW : evL;
+  document.getElementById('evB').textContent = isAWin ? evL : evW;
+  document.getElementById('evLabelA').textContent = a.n.split(' ').pop();
+  document.getElementById('evLabelB').textContent = b.n.split(' ').pop();
+
+  document.getElementById('funFact').textContent = '📰 ' + FACTS[Math.floor(Math.random() * FACTS.length)](winner, loser);
+
+  const sr = document.getElementById('stateRows');
+  sr.innerHTML = '';
+  STATES.forEach(st => {
+    const leanMod = st.lean;
+    const aScore = sA - leanMod * 0.3;
+    const bScore = sB + leanMod * 0.3;
+    const stWin = aScore > bScore ? a : b;
+    const margin = Math.max(1, Math.abs(Math.round(((aScore - bScore) / (aScore + bScore)) * 100)));
+    const isAWinState = stWin === a;
+    const div = document.createElement('div');
+    div.className = 'state-row';
+    div.innerHTML = `<span class="state-name">${st.n} <span style="color:var(--dim);font-size:11px;">(${st.ev})</span></span><span class="state-right"><span class="state-winner-name ${isAWinState ? 'state-dem-win' : 'state-rep-win'}">${stWin.n.split(' ').pop()}</span><span class="state-margin">+${margin}</span></span>`;
+    sr.appendChild(div);
+  });
+
+  const ir = document.getElementById('issueRows');
+  ir.innerHTML = '';
+  ISSUES.forEach(issue => {
+    const vA = a[issue.k], vB = b[issue.k];
+    const pctA = Math.round((vA / (vA + vB)) * 100);
+    const pctB = 100 - pctA;
+    const div = document.createElement('div');
+    div.className = 'issue-row';
+    div.innerHTML = `<div class="issue-top"><span>${issue.l}</span><span style="color:var(--dem);">${vA}</span><span style="color:var(--dim);margin:0 4px;">vs</span><span style="color:var(--rep);">${vB}</span></div><div class="issue-track"><div class="issue-dem-fill" style="width:${pctA}%;"></div><div class="issue-rep-fill" style="width:${pctB}%;"></div></div>`;
+    ir.appendChild(div);
+  });
+
+  document.getElementById('results').classList.add('show');
+}
+
+setupSearch('searchA','dropA','pillA','avatarA','nameA','metaA','A');
+setupSearch('searchB','dropB','pillB','avatarB','nameB','metaB','B');
+
+document.getElementById('simBtn').addEventListener('click', simulate);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  selA = null; selB = null;
+  ['searchA','searchB'].forEach(id => document.getElementById(id).value = '');
+  ['pillA','pillB'].forEach(id => document.getElementById(id).classList.remove('show'));
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('simBtn').disabled = true;
+});
+</script>
+</body>
+</html>
